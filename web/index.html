@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dispatch · NYC 311</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css?v=23">
+<script type="module" src="app.mjs?v=23"></script>
+<header><div class="wrap row">
+ <div class="brand"><img width="35" height="35" src="mark.svg" alt="">Dispatch</div>
+ <nav aria-label="Workspace"><button id="desk" aria-pressed="true">Review desk</button><button id="audit" aria-pressed="false">Model audit</button></nav>
+ <button id="about">Study notes</button><button class="solid" id="export" disabled>Export CSV</button>
+</div></header>
+<main class="wrap">
+ <p role="status" id="notice">Reading the NYC 311 snapshot…</p>
+ <div id="content" hidden>
+  <div class="row title">
+   <div><div class="overline">NYC 311 · Transportation</div><h1 id="headline">Delay review</h1><p id="range"></p></div>
+   <div class="settings"><label>Ranking policy<select id="method"></select></label>
+   <label class="capacity">Daily review limit <output id="limit" for="capacity">50</output><input id="capacity" type="range" min="10" max="200" value="50" step="5"></label></div>
+  </div>
+  <section id="atlas">
+    <div class="water">
+      <div class="mapTitle">New York City<small id="mapKey"></small></div>
+      <svg viewBox="0 0 820 525" aria-label="New York borough totals. Choose a borough in the list for details." role="img">
+        <defs>
+          <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(26)"><path d="M0 0V7" stroke="#f8ffff" stroke-opacity=".23" stroke-width="2"/></pattern>
+        </defs>
+        <g id="districts"></g>
+        <g class="compass" transform="translate(51 194)"><text y="-22">N</text><path d="M0 -13L9 13 0 7 -9 13Z"/></g>
+        <text class="bay" x="534" y="477">Atlantic Ocean</text>
+      </svg>
+      <span class="credit">Boundaries · NYC City Planning</span>
+    </div>
+    <div class="inspect">
+      <div class="row"><h2>Citywide share</h2><select aria-label="Map measure" id="measure"><option value="selected">Reviews</option><option value="missed">Missed delays</option><option value="intake">Requests</option></select></div>
+      <div id="areaList"></div>
+      <div id="insight" aria-live="polite"><h2 id="areaName"></h2><div id="areaStat"></div></div>
+    </div>
+  </section>
+  <div class="panel numbers" id="numbers" aria-live="polite"></div>
+  <section id="ops">
+   <div class="work">
+    <section class="panel graph">
+      <div class="row"><h2>Delayed requests found</h2><div class="legend"><span id="methodLabel"></span><span class="base">Oldest first</span></div></div>
+      <div class="chart"><div id="scale"></div><div id="bars" aria-label="Daily outcomes"></div></div>
+      <div class="dates" id="dates"></div>
+      <div class="scrub"><button id="prev" aria-label="Previous day">‹</button><input id="day" type="range" min="0" value="0" aria-label="Day of study"><button id="next" aria-label="Next day">›</button><output for="day" id="dayLabel"></output></div>
+      <p id="delta"></p>
+      <div class="locality"><h3>Selected by borough</h3><div id="boroughs"></div></div>
+    </section>
+    <aside class="panel dark">
+      <div class="row"><h2 id="date"></h2><span id="intake"></span></div>
+      <p id="selectedCount"></p>
+      <div id="tiles" role="group" aria-label="Review slots by rank"></div>
+      <div class="legend"><span>Delayed</span><span class="fast">Closed in 7 days</span></div>
+      <div id="case" aria-live="polite"></div>
+    </aside>
+   </div>
+   <section class="panel table">
+    <div class="row"><h2>Ranked requests <span id="queueDate"></span></h2><select id="outcome" aria-label="Filter outcomes"><option value="all">All outcomes</option><option value="1">Delayed only</option><option value="0">Closed in 7 days</option></select></div>
+    <div class="scroll"><table><thead><tr><th>Rank</th><th>Problem</th><th>Borough</th><th>Filed · NYC</th><th>Estimated risk</th><th>Recorded outcome</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <p id="empty" hidden>No matching outcomes for this day.</p>
+   </section>
+  </section>
+  <section id="auditView" hidden>
+   <div class="auditCols">
+    <section class="panel"><h2>Ranking performance</h2><p>Same intake and daily limit for all four approaches.</p><div id="ranking"></div></section>
+    <section class="panel"><h2>Calibration</h2><p id="quality"></p><div id="bins"></div></section>
+   </div>
+   <section class="panel table">
+    <h2>Which delays did we miss?</h2><p id="blind"></p>
+    <div class="scroll"><table><thead><tr><th>Problem</th><th>Intake</th><th>Selected</th><th>Delayed</th><th>Missed</th><th>Intake share change</th></tr></thead><tbody id="coverage"></tbody></table></div>
+   </section>
+  </section>
+  <footer>Historical replay · A delay means no recorded closure within seven days. Selection does not measure the effect of an intervention.</footer>
+ </div>
+</main>
+<dialog id="notes"><form method="dialog" class="row"><h2>Study notes</h2><button>Close</button></form>
+<p>NYC Open Data · 311 service requests for the Department of Transportation. Anonymous records from January through May 2025. Dates use New York time. This independent study uses a frozen public extract.</p>
+<p id="sample"></p>
+<p>At the end of each intake day, take the highest-ranked requests up to the limit. Ties retain arrival order. No carryover. The manual alternative takes the oldest arrivals first. Risk models use problem, borough or time at intake. The public feed may contain later corrections.</p>
+<p>Precision is the fraction of selected requests delayed. Recall is the fraction of all delays selected. Seven days is a study threshold, not a service promise. Missing closure dates count as delayed.</p>
+<p>The export contains the entire selected period, including days outside the current table and all outcomes.</p>
+<p>Map totals cover the full holdout. Darker shading means a higher count in the chosen layer. Shares include records without a borough. Those records appear in the list only. The simplified borough shapes are for context. Pins label boroughs and do not represent case locations. <a href="https://data.cityofnewyork.us/d/gthc-hcne">NYC Department of City Planning boundaries</a></p>
+<a href="https://data.cityofnewyork.us/d/erm2-nwe9/" target="_blank" rel="noreferrer">NYC Open Data source</a>
+</dialog>
+</html>
